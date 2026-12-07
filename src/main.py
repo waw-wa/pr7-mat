@@ -158,7 +158,39 @@ def run_block_3():
     plt.close()
     print("-> Графік збережено в graphics/block3_wald_width.png\n")
 
+# =============================================================================
+# БЛОК 4: Варіант 8 (Час збірки проєкту)
+# =============================================================================
+def run_block_4():
+    print("=== БЛОК 4: Варіант 8 (Час збірки проєкту) ===")
+    n = 50
+    x_bar = 4.2
+    S = 0.8
+    gamma = 0.95
+    df = n - 1
+    
+    # 95% ДІ для середнього часу збірки (t-розподіл, бо дисперсія генеральна невідома)
+    t_crit = stats.t.ppf(1.0 - (1.0 - gamma) / 2.0, df=df)
+    eps_current = t_crit * (S / math.sqrt(n))
+    ci_low = x_bar - eps_current
+    ci_high = x_bar + eps_current
+    width_current = ci_high - ci_low
+    
+    # Пошук n для вдвічі меншої ширини інтервалу (eps_new = eps_current / 2)
+    # Оскільки ширина обернено пропорційна sqrt(n), для зменшення ширини у 2 рази n зростає в 4 рази
+    eps_target = eps_current / 2.0
+    z_crit = stats.norm.ppf(1.0 - (1.0 - gamma) / 2.0)
+    n_required = math.ceil(((z_crit * S) / eps_target) ** 2)
+    
+    print(f"Поточні дані (n={n}): x_bar = {x_bar} хв, S = {S} хв")
+    print(f"95% ДІ для середнього часу збірки: [{ci_low:.4f}; {ci_high:.4f}] хв")
+    print(f"Поточна ширина інтервалу: {width_current:.4f} хв (похибка eps = {eps_current:.4f} хв)")
+    print(f"Цільова ширина (удвічі менша): {width_current / 2.0:.4f} хв")
+    print(f"Необхідна кількість вимірів n: {n_required} (збільшення приблизно у 4 рази)\n")
+
+
 if __name__ == "__main__":
     run_block_1()
     run_block_2()
     run_block_3()
+    run_block_4()
