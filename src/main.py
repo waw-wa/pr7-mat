@@ -67,5 +67,48 @@ def run_block_1():
     plt.close()
     print("-> Графік збережено в graphics/block1_bias_mse.png\n")
 
+# =============================================================================
+# БЛОК 2: Варіант 2 (Довірчі інтервали для RAM сервера БД)
+# =============================================================================
+def run_block_2():
+    print("=== БЛОК 2: Варіант 2 (Довірчі інтервали для RAM сервера БД) ===")
+    n = 80
+    mu_in = 2048.0
+    S_in = 210.5
+    
+    # 1. Генерація синтетичної вибірки за N(2048.0, 210.5^2)
+    sample = np.random.normal(mu_in, S_in, n)
+    
+    # 2. Точкові оцінки вибірки
+    x_bar = np.mean(sample)
+    S2 = np.var(sample, ddof=1)
+    S = np.std(sample, ddof=1)
+    df = n - 1  # Ступені свободи
+    
+    print(f"Точкові оцінки (n={n}): x_bar = {x_bar:.2f} МБ, S^2 = {S2:.2f}, S = {S:.2f} МБ")
+    
+    # 3 та 4. Довірчі інтервали для gamma = 0.95 та gamma = 0.99
+    for gamma in [0.95, 0.99]:
+        alpha = 1.0 - gamma
+        
+        # ДІ для математичного сподівання mu (t-розподіл Стьюдента)
+        ci_mu = stats.t.interval(gamma, df=df, loc=x_bar, scale=S / math.sqrt(n))
+        width_mu = ci_mu[1] - ci_mu[0]
+        
+        # ДІ для дисперсії sigma^2 (хі-квадрат розподіл)
+        chi2_upper = stats.chi2.ppf(1.0 - alpha / 2.0, df=df)
+        chi2_lower = stats.chi2.ppf(alpha / 2.0, df=df)
+        ci_var = ((df * S2) / chi2_upper, (df * S2) / chi2_lower)
+        
+        # ДІ для стандартного відхилення sigma
+        ci_std = (math.sqrt(ci_var[0]), math.sqrt(ci_var[1]))
+        
+        print(f"\nНадійна ймовірність gamma = {gamma}:")
+        print(f"  ДІ для mu:      [{ci_mu[0]:.2f}; {ci_mu[1]:.2f}] МБ (Ширина = {width_mu:.2f} МБ)")
+        print(f"  ДІ для sigma^2: [{ci_var[0]:.2f}; {ci_var[1]:.2f}] МБ^2")
+        print(f"  ДІ для sigma:   [{ci_std[0]:.2f}; {ci_std[1]:.2f}] МБ")
+    print()
+
 if __name__ == "__main__":
     run_block_1()
+    run_block_2()
