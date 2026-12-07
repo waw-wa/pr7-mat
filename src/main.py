@@ -109,6 +109,56 @@ def run_block_2():
         print(f"  ДІ для sigma:   [{ci_std[0]:.2f}; {ci_std[1]:.2f}] МБ")
     print()
 
+# =============================================================================
+# БЛОК 3: Довірчий інтервал для ймовірності в схемі Бернуллі
+# =============================================================================
+def run_block_3():
+    print("=== БЛОК 3: Довірчий інтервал для частки помилок (Бернуллі) ===")
+    n = 500
+    m = 35
+    p_hat = m / n  # 0.07
+    gamma = 0.95
+    z = stats.norm.ppf(1.0 - (1.0 - gamma) / 2.0)  # ~1.96
+    
+    # 1. Наближений інтервал Волда
+    margin_wald = z * math.sqrt((p_hat * (1.0 - p_hat)) / n)
+    wald_low = p_hat - margin_wald
+    wald_high = p_hat + margin_wald
+    
+    # 2. Точний інтервал Вілсона
+    denom = 1.0 + (z**2) / n
+    center = p_hat + (z**2) / (2.0 * n)
+    half_width = z * math.sqrt((p_hat * (1.0 - p_hat) + (z**2) / (4.0 * n)) / n)
+    wilson_low = (center - half_width) / denom
+    wilson_high = (center + half_width) / denom
+    
+    print(f"Точкова оцінка частки помилок: p_hat = {p_hat:.4f} (n={n}, m={m})")
+    print(f"Інтервал Волда (95%):   [{wald_low:.5f}; {wald_high:.5f}] (Ширина = {wald_high - wald_low:.5f})")
+    print(f"Інтервал Вілсона (95%): [{wilson_low:.5f}; {wilson_high:.5f}] (Ширина = {wilson_high - wilson_low:.5f})")
+    
+    # 4. Мінімальний обсяг вибірки n для граничної похибки eps <= 0.01
+    eps = 0.01
+    n_min = math.ceil((z**2 * p_hat * (1.0 - p_hat)) / (eps**2))
+    print(f"Мінімальний обсяг n для похибки eps <= {eps}: n >= {n_min}")
+    
+    # 3. Графік залежності ширини інтервалу Волда від n in [50, 5000]
+    n_grid = np.linspace(50, 5000, 200)
+    widths = 2.0 * z * np.sqrt((p_hat * (1.0 - p_hat)) / n_grid)
+    
+    plt.figure(figsize=(8, 5))
+    plt.plot(n_grid, widths, color='purple', linewidth=2, label='Ширина ДІ Волда (gamma=0.95)')
+    plt.axvline(n, color='orange', linestyle='--', label=f'Поточне n = {n}')
+    plt.axvline(n_min, color='red', linestyle=':', label=f'Необхідне n = {n_min} (eps=0.01)')
+    plt.title("Блок 3: Залежність ширини довірчого інтервалу від обсягу вибірки n")
+    plt.xlabel("Обсяг вибірки n")
+    plt.ylabel("Ширина інтервалу Delta")
+    plt.grid(True, linestyle='--', alpha=0.6)
+    plt.legend()
+    plt.savefig("graphics/block3_wald_width.png", dpi=300)
+    plt.close()
+    print("-> Графік збережено в graphics/block3_wald_width.png\n")
+
 if __name__ == "__main__":
     run_block_1()
     run_block_2()
+    run_block_3()
